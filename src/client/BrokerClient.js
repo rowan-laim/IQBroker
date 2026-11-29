@@ -8,6 +8,7 @@ const optionMethods = require('./methods/options');
 const digitalMethods = require('./methods/digitalOptions');
 const activeMethods = require('./methods/actives');
 const indicatorMethods = require('./methods/indicators');
+const tradeHistoryMethods = require('./methods/tradeHistory');
 
 const METHOD_MODULES = [
   profileMethods,
@@ -17,6 +18,7 @@ const METHOD_MODULES = [
   digitalMethods,
   activeMethods,
   indicatorMethods,
+  tradeHistoryMethods,
 ];
 
 /**

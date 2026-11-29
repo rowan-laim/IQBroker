@@ -1,29 +1,57 @@
 {
   "name": "iqbroker",
   "version": "1.0.0",
-  "description": "High-performance, standalone broker connection, market data stream, candle retrieval, balance management, and hardened trade execution client for IQ Option (Quadcode protocol).",
+  "description": "High-performance Node.js headless API client and WebSocket wrapper for IQ Option & IQ Broker (Quadcode protocol).",
   "main": "index.js",
+  "exports": {
+    ".": "./index.js"
+  },
+  "files": [
+    "index.js",
+    "src/",
+    "README.md",
+    "LICENSE"
+  ],
   "scripts": {
     "test": "node tests/run-tests.js",
     "demo": "node examples/quickstart.js"
   },
-  "dependencies": {
-    "dotenv": "^16.6.1",
-    "ws": "^8.21.3"
-  },
-  "optionalDependencies": {
-    "playwright": "^1.47.0"
-  },
   "keywords": [
     "iqbroker",
     "iqoption",
+    "iqoption-api",
     "quadcode",
-    "broker",
-    "trading",
-    "candles",
-    "websocket",
+    "trading-bot",
+    "algorithmic-trading",
     "binary-options",
-    "digital-options"
+    "digital-options",
+    "websocket",
+    "nodejs"
   ],
-  "license": "MIT"
+  "author": "rowan-laim",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rowan-laim/iqbroker.git"
+  },
+  "homepage": "https://github.com/rowan-laim/iqbroker",
+  "bugs": {
+    "url": "https://github.com/rowan-laim/iqbroker/issues"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "dotenv": "^16.6.1",
+    "ws": "^8.21.3",
+    "playwright": "^1.65.1"
+  },
+  "peerDependencies": {
+    "playwright": ">=1.40.0"
+  },
+  "peerDependenciesMeta": {
+    "playwright": {
+      "optional": true
+    }
+  }
 }
