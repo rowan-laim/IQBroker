@@ -11,6 +11,8 @@ import { binaryExpiryForDuration, blitzExpiryForDuration, nextCandleCloseAt, sel
 import { executeTrade } from '../src/trading/executeTrade.js';
 import { assertValidExpiry } from '../src/trading/guards/durationGuard.js';
 import { isExplicitRejection } from '../src/trading/guards/executionGuard.js';
+import { TradeReconciler } from '../src/trading/recovery/TradeReconciler.js';
+import { extractPlaceId, summarizeServerTrade } from '../src/trading/recovery/matching.js';
 import type { OrderGateway, TradeRequest } from '../src/trading/types.js';
 
 function gateway(overrides: Partial<Record<'binary' | 'turbo' | 'blitz', any>> = {}): OrderGateway {
@@ -149,5 +151,42 @@ describe('TradeLedger', () => {
     ]);
     expect(s.netPnl).toBe(0);
     expect(s.winRate).toBeCloseTo(2 / 3);
+  });
+
+  it('uses the broker id as record.id when input.id is omitted', () => {
+    const l = new TradeLedger();
+    const t = l.recordPlacement({ ...base, orderId: 14508319057 });
+    expect(t.id).toBe('14508319057');
+  });
+});
+
+describe('broker id preference', () => {
+  it('extractPlaceId and summarizeServerTrade prefer numeric broker ids over hex wrapper ids', () => {
+    const push = {
+      id: '063b693d4acaf675f9ca6a20025da30a',
+      external_id: 14508319057,
+      active_id: 1,
+      direction: 'call',
+      invest: 10,
+      raw_event: { position_changed: { id: 14508319057, order_ids: [99887766] } },
+    };
+    expect(extractPlaceId(push)).toBe(14508319057);
+    const summary = summarizeServerTrade(push);
+    expect(summary?.id).toBe(14508319057);
+    expect(summary?.orderId).toBe(99887766);
+  });
+
+  it('TradeReconciler prefers numeric broker id over hex position id', () => {
+    const reconciler = new TradeReconciler();
+    reconciler.recordPosition({
+      id: '063b693d4acaf675f9ca6a20025da30a',
+      external_id: 14508319057,
+      active_id: 1,
+      direction: 'call',
+      invest: 10,
+      raw_event: { position_changed: { id: 14508319057, order_ids: [99887766] } },
+    });
+    const hit = reconciler.reconcile({ activeId: 1, direction: 'call', stake: 10 });
+    expect(hit?.orderId).toBe(99887766);
   });
 });

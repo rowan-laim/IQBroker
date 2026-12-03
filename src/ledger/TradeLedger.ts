@@ -133,8 +133,9 @@ export class TradeLedger {
     }
 
     const entry = Number(input.entryPrice);
+    const serverId = input.orderId ?? input.positionId ?? input.externalId;
     const record: TradeRecord = {
-      id: input.id ?? `trade_${now}_${++this.counter}`,
+      id: input.id ?? (serverId != null ? String(serverId) : `trade_${now}_${++this.counter}`),
       orderId: input.orderId ?? null,
       positionId: input.positionId ?? null,
       externalId: input.externalId ?? null,

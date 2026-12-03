@@ -19,12 +19,43 @@ const INSTRUMENT_TO_PRODUCT: Readonly<Record<string, Product>> = Object.freeze({
   digital: 'digital',
 });
 
+const firstDefined = (...vals: unknown[]) => vals.find((v) => v != null && v !== '') ?? null;
+
+function isNumericId(v: unknown): boolean {
+  if (typeof v === 'number') return Number.isFinite(v);
+  if (typeof v === 'string') return /^\d+$/.test(v);
+  return false;
+}
+
+/** Prefer a numeric broker id over hex/UUID wrapper ids when both are present. */
+export function pickNumericFirst(...vals: unknown[]): string | number | null {
+  const numeric = vals.find(isNumericId);
+  if (numeric != null) return numeric as string | number;
+  return firstDefined(...vals) as string | number | null;
+}
+
 /** The id of an accepted order from the different reply shapes, or null. */
 export function extractPlaceId(res: unknown): string | number | null {
   if (res == null || typeof res !== 'object') return null;
   const r = res as Record<string, any>;
-  const id = r.id ?? r.result?.id ?? r.option_id ?? r.position_id ?? r.order_id;
-  return id == null || id === '' ? null : id;
+  const raw = nestedRaw(r);
+  return pickNumericFirst(
+    r.id,
+    r.result?.id,
+    r.external_id,
+    r.option_id,
+    r.position_id,
+    r.order_id,
+    r.result?.external_id,
+    r.result?.option_id,
+    r.result?.position_id,
+    r.result?.order_id,
+    raw?.option_id,
+    raw?.id,
+    raw?.position_id,
+    Array.isArray(raw?.order_ids) ? raw.order_ids[0] : null,
+    raw?.order_id,
+  );
 }
 
 function asList(value: any): any[] {
@@ -41,8 +72,6 @@ function asList(value: any): any[] {
 export function flattenPositions(reply: unknown): Record<string, any>[] {
   return asList(reply).filter((row) => row && typeof row === 'object');
 }
-
-const firstDefined = (...vals: unknown[]) => vals.find((v) => v != null && v !== '') ?? null;
 
 function nestedRaw(obj: any): any {
   if (!obj?.raw_event || typeof obj.raw_event !== 'object') return null;
@@ -115,15 +144,26 @@ export function summarizeServerTrade(obj: any): ServerTrade | null {
   const stake = Number(
     firstDefined(obj.invest, obj.buy_amount, obj.amount, obj.price, raw?.invest, raw?.buy_amount, raw?.amount, raw?.price),
   );
-  const id = firstDefined(obj.external_id, obj.id, obj.option_id, obj.position_id, raw?.option_id, raw?.id, raw?.position_id);
-  const orderId = firstDefined(
+  const id = pickNumericFirst(
+    obj.external_id,
+    obj.option_id,
+    obj.order_id,
+    raw?.option_id,
+    raw?.id,
+    raw?.position_id,
+    Array.isArray(raw?.order_ids) ? raw.order_ids[0] : null,
+    obj.position_id,
+    obj.id,
+  );
+  const orderId = pickNumericFirst(
     obj.order_id,
     Array.isArray(raw?.order_ids) ? raw.order_ids[0] : null,
     Array.isArray(obj.order_ids) ? obj.order_ids[0] : null,
     raw?.order_id,
+    obj.external_id,
     raw?.id,
   );
-  const positionId = firstDefined(obj.position_id, raw?.position_id, obj.external_id, raw?.option_id, raw?.id, obj.id);
+  const positionId = pickNumericFirst(obj.external_id, raw?.option_id, raw?.id, obj.position_id, raw?.position_id, obj.id);
   const instrumentId = firstDefined(obj.instrument_id, obj.instrumentId, raw?.instrument_id);
   const status = String(firstDefined(obj.status, raw?.status) ?? '').toLowerCase();
 

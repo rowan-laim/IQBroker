@@ -1,5 +1,6 @@
 import type { Balance, PlaceReply } from '../../api/types.js';
 import type { Subscription } from '../../protocol/messages.js';
+import { pickNumericFirst } from './matching.js';
 
 /** The parts of the client the reconciler listens to. `IQClient` satisfies it. */
 export interface ReconcilerSource {
@@ -91,7 +92,23 @@ export class TradeReconciler {
   }
 
   recordPosition(pos: any): void {
-    const orderId = pos.order_id != null ? Number(pos.order_id) : Number(pos.id) || null;
+    const raw =
+      pos?.raw_event && typeof pos.raw_event === 'object'
+        ? (Object.values(pos.raw_event).find((v) => v && typeof v === 'object') as Record<string, any> | undefined)
+        : undefined;
+    const picked = pickNumericFirst(
+      pos.order_id,
+      Array.isArray(raw?.order_ids) ? raw.order_ids[0] : null,
+      raw?.order_id,
+      pos.external_id,
+      pos.option_id,
+      raw?.option_id,
+      raw?.id,
+      pos.position_id,
+      pos.id,
+    );
+    const numeric = picked != null ? Number(picked) : NaN;
+    const orderId = Number.isFinite(numeric) && numeric > 0 ? numeric : null;
     this.positions.unshift({
       id: pos.id != null ? String(pos.id) : null,
       orderId,
