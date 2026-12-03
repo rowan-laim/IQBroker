@@ -1,10 +1,10 @@
 node_modules/
+dist/
+docs/api/
+coverage/
 .env
-.browser-profile*/
-captures/
-logs/
-*.log
+.env.*
+!.env.example
+.browser-profile/
+*.tgz
 .DS_Store
-Thumbs.db
-.kilo/
-package-lock.json

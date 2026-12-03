@@ -1,56 +1,27 @@
 # Changelog
 
-All notable changes to this project will be documented in this file.
+## 2.0.0
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
-and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
-
-## [1.0.0] - 2026-11-29
-
-### Added
-- **Trade History & Reconciliation Module** (`src/client/methods/tradeHistory.js`)
-  - `getTradeById()` - Retrieve specific trade by ID for reconciliation when position-changed loses track
-  - `getRecentTrades()` - Get last N trades across all assets with date/status filtering
-  - `getTradesByDateRange()` - Query trades within a specific date range
-  - `getTradeOutcome()` - Check outcome of a specific trade by ID
-  - `invalidateTradeCache()` - Clear internal cache after trade operations
-- **Playwright support** - Browser session capture via CDP for SSID extraction
-- **WebSocket payload capture utilities** - For debugging and protocol analysis
-
-### Fixed
-- **Socket: Eliminate 6000ms delay** on option result ack — resolve in max 150ms
-- **Socket: Preserve two-phase payload frames** for non-option requests while maintaining fast option ack
-- **Trade: Harden turbo placement UNCERTAIN** — late-arriving option ID recovery via TradeReconciler
-- **Auth: Resilient HTTPS fallback** for Windows self-signed/proxy leaf cert verification
+Rewritten in TypeScript with a layered structure. **Breaking.**
 
 ### Changed
-- **Trade: OrderIdGenerator** — incremental A100GH-format order IDs
-- **Trade: TradeReconciler** — WebSocket + History API fallback reconciliation
-- **Candles: OHLC normalization** — unwrap envelopes, quiet socket reconnect logs
-- **Dependencies** - Added `playwright` as direct dependency (was peer-only)
+- `BrokerClient` with merged methods is now `IQClient` with composed domains (`client.candles.get(...)`).
+- Ships ESM and CommonJS builds with type declarations. `files` now contains only `dist`, `README.md`, `LICENSE`, `CHANGELOG.md`.
+- Auth is passed as a `SessionProvider` instead of options read from the environment.
+- Errors are a typed hierarchy with stable `code` values.
+- The placer registry is an instance, not a mutable global.
+- RSI and other local indicator math were removed: they are not a broker concern.
 
-### Infrastructure
-- Full test suite (6/6 passing) with standalone verification
-- ESM + CommonJS dual package support via `exports` field
+### Security
+- **TLS certificate verification is on by default** for the WebSocket and the HTTP login. Previously both disabled it.
+- The library no longer writes your session id into `.env`. Persisting is opt-in through `onRefresh`.
+- `dotenv` is no longer a dependency; no `.env` file is loaded implicitly.
 
----
-
-## [0.1.0] - 2026-11-15 (Initial Release)
-
-### Added
-- Standalone IQBroker package for IQ Option / IQ Broker (Quadcode protocol)
-- Headless HTTP login and session management
-- Browser-assisted session capture via Playwright & CDP
-- Persistent WebSocket connection with request-correlation and heartbeats
-- Candle retrieval (historical & real-time streaming)
-- Balance management (real, practice, tournament, account switching)
-- Instrument metadata and asset schedule resolution
-- Hardened trade execution (Turbo, Binary, Blitz, Digital) with duration and response guards
-- Pluggable order placers and in-memory trade lifecycle management
-- Trade settlement, live P&L tracking, and deferred execution
-
----
-
-## Links
-- [NPM Package](https://www.npmjs.com/package/iqbroker)
-- [GitHub Repository](https://github.com/rowan-laim/iqbroker)
+### Fixed
+- Concurrent orders could resolve each other's promise; pushed frames now settle one matching order.
+- Reconnect resubscribes with the exact version each subscription was created with.
+- `local_time` is always a non-negative 32-bit integer.
+- Every public method rejects with a typed error instead of sometimes throwing synchronously.
+- `normalizeCandle` returns `null` for unusable input instead of a zero candle stamped with the current time.
+- Trade records no longer receive invented default values; unknown fields stay `null`.
+- Invalid-credential login failures are `AuthenticationError`.

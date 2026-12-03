@@ -1,50 +1,77 @@
 {
   "name": "iqbroker",
-  "version": "1.0.0",
-  "description": "High-performance Node.js headless API client and WebSocket wrapper for IQ Option & IQ Broker (Quadcode protocol).",
-  "main": "index.js",
-  "exports": {
-    ".": "./index.js"
-  },
-  "files": [
-    "index.js",
-    "src/",
-    "README.md",
-    "LICENSE"
-  ],
-  "scripts": {
-    "test": "node tests/run-tests.js",
-    "demo": "node examples/quickstart.js"
-  },
+  "version": "2.0.0",
+  "description": "Typed Node.js client for the IQ Option (Quadcode) WebSocket API: candles, balances, positions and order placement.",
   "keywords": [
-    "iqbroker",
     "iqoption",
-    "iqoption-api",
+    "iq-option",
     "quadcode",
-    "trading-bot",
-    "algorithmic-trading",
+    "websocket",
+    "trading",
     "binary-options",
     "digital-options",
-    "websocket",
-    "nodejs"
+    "typescript"
   ],
-  "author": "rowan-laim",
   "license": "MIT",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/rowan-laim/iqbroker.git"
+  "author": "rowan-laim",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./browser-auth": {
+      "import": {
+        "types": "./dist/browser-auth.d.ts",
+        "default": "./dist/browser-auth.js"
+      },
+      "require": {
+        "types": "./dist/browser-auth.d.cts",
+        "default": "./dist/browser-auth.cjs"
+      }
+    },
+    "./package.json": "./package.json"
   },
-  "homepage": "https://github.com/rowan-laim/iqbroker",
-  "bugs": {
-    "url": "https://github.com/rowan-laim/iqbroker/issues"
-  },
-  "engines": {
-    "node": ">=18.0.0"
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "eslint src test",
+    "docs": "typedoc",
+    "check:package": "publint && attw --pack . --ignore-rules cjs-resolves-to-esm",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build && npm run check:package"
   },
   "dependencies": {
-    "dotenv": "^16.6.1",
-    "ws": "^8.21.3",
-    "playwright": "^1.65.1"
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@arethetypeswrong/cli": "^0.17.0",
+    "@types/node": "^22.0.0",
+    "@types/ws": "^8.5.12",
+    "playwright": "^1.48.0",
+    "publint": "^0.3.0",
+    "tsup": "^8.3.0",
+    "typedoc": "^0.27.0",
+    "typescript": "^5.6.0",
+    "vitest": "^2.1.0"
   },
   "peerDependencies": {
     "playwright": ">=1.40.0"
@@ -53,5 +80,8 @@
     "playwright": {
       "optional": true
     }
+  },
+  "engines": {
+    "node": ">=18.0.0"
   }
 }
